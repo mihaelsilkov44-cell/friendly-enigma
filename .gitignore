@@ -1,0 +1,7 @@
+__pycache__/
+.env*
+post.txt
+groups.txt
+image.*
+*.sqlite*
+.venv/
