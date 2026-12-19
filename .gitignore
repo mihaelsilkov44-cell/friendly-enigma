@@ -5,3 +5,6 @@ groups.txt
 image.*
 *.sqlite*
 .venv/
+build/
+*.spec
+*.exe
