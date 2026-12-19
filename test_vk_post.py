@@ -68,3 +68,15 @@ class Tests(unittest.TestCase):
         app.send(1, "test", ("png", b"sample"), False)
         self.assertIn(b"sample", request.call_args.args[0].data)
         self.assertEqual(api.call_args.kwargs["attachments"], "photo-1_2")
+
+    def test_bad_line_number(self):
+        with self.assertRaisesRegex(ValueError, "строка 3"):
+            app.parse_groups("club1\n# комментарий\nhttps://example.org")
+
+    @patch.dict("os.environ", {"VK_TOKEN": "dummy"})
+    @patch("vk_post.request", side_effect=AssertionError)
+    def test_demo_cannot_publish(self, request):
+        with self.assertRaises(SystemExit) as result:
+            app.main(["groups.example.txt", "--text-file", "post.example.txt", "--publish"])
+        self.assertEqual(result.exception.code, 2)
+        request.assert_not_called()

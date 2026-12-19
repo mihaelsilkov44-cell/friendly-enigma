@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 import uuid
 
 STOP = {5, 6, 9, 14, 17, 27, 29}
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 
 
 class VkError(Exception):
@@ -52,8 +52,12 @@ def vk(method, **params):
 
 
 def groups(path):
+    return parse_groups(path.read_text(encoding="utf-8-sig"))
+
+
+def parse_groups(content):
     keys = {}
-    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+    for number, line in enumerate(content.splitlines(), 1):
         key = line.partition("#")[0].strip().lower()
         if not key:
             continue
@@ -61,10 +65,10 @@ def groups(path):
         key = key.partition("?")[0].rstrip("/")
         key = re.sub(r"^(?:public|club|event|-)(?=[0-9]+$)", "", key)
         if not re.fullmatch(r"[a-z0-9_][a-z0-9_.]{0,99}", key):
-            raise ValueError(f"{path}, строка {number}: неверный адрес")
+            raise ValueError(f"Группы, строка {number}: неверный адрес")
         if key.isdigit():
             if not int(key):
-                raise ValueError(f"{path}, строка {number}: нулевой ID")
+                raise ValueError(f"Группы, строка {number}: нулевой ID")
             key = str(int(key))
         keys[key] = None
     if not keys:
@@ -213,6 +217,8 @@ def main(argv=None):
         return 0
     if not os.getenv("VK_TOKEN", "").strip():
         p.error("Задайте VK_TOKEN")
+    if args.publish and (text.startswith("[ДЕМО]") or "[ДЕМО]" in args.groups_file.read_text(encoding="utf-8-sig")):
+        p.error("Для публикации замените демонстрационные данные")
     if args.publish and "[ваш телефон]" in text.lower():
         p.error("Замените шаблон телефона в объявлении")
     db = sqlite3.connect(ROOT / "history.sqlite" if args.publish else ":memory:")
